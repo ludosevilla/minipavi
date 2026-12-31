@@ -25,7 +25,7 @@ function visuWeb($visuSocket,$objMiniPaviM,$objConfig,$tObjClient,$tObjClientH,$
 	do {
 		$r = trim(fgets($visuSocket));
 		if (count($tGetParams)==0) {
-			$pregRes = @preg_match("/GET \/(.*) HTTP\/1\.1/", $r,$tPreg);
+			$pregRes = @preg_match("/GET \/(.*) HTTP\/1\.[01]/", $r, $tPreg);
 			if ($pregRes == 1 && @isset($tPreg[1])) {
 				$tPreg[1] = str_replace('?','',$tPreg[1]);
 				@parse_str($tPreg[1], $tGetParams);
@@ -51,6 +51,7 @@ function visuWeb($visuSocket,$objMiniPaviM,$objConfig,$tObjClient,$tObjClientH,$
 		}
 		if (isset($tGetParams['lastevent'])) {
 			$lastEvent = $tGetParams['lastevent'];
+			if (!in_array($lastEvent, ['','START','STOP'], true)) $lastEvent = '';
 		} else $lastEvent = '';
 		
 		$origin='';
@@ -105,6 +106,7 @@ function visuWeb($visuSocket,$objMiniPaviM,$objConfig,$tObjClient,$tObjClientH,$
 		curl_setopt($ch, CURLOPT_TIMEOUT, 20);
 		curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
 		curl_setopt($ch, CURLOPT_HEADER, 1);
+		curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_0);
 		$result = curl_exec($ch);
 		curl_close($ch);
 		if ($result===false) {
@@ -112,9 +114,13 @@ function visuWeb($visuSocket,$objMiniPaviM,$objConfig,$tObjClient,$tObjClientH,$
 			$send = "HTTP/1.1 502 Bad Gateway\r\n\r\n";
 			return $send;
 		} else {
-			trigger_error("[MiniPavi-Visu] Proxy success ");					
+			trigger_error("[MiniPavi-Visu] Proxy success");					
 			return $result;
 		}
+	}
+	if ($action=="proxy") {
+		trigger_error("[MiniPavi-Visu] Proxy Error \nsslCert=[".$objConfig->sslCert."]\nurl=[".@$tGetParams['url']."]");					
+		return false;
 	}
 
 	if ($action != 'visujson') {
